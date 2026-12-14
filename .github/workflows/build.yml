@@ -42,12 +42,45 @@ jobs:
         run: |
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Extract A73 project
+        run: |
+          if [ ! -f A73.zip ]; then
+            echo "ERROR: A73.zip not found!"
+            exit 1
+          fi
+          mkdir -p source
+          unzip -q A73.zip -d source
+
+      - name: Find Gradle project
+        id: locate
+        run: |
+          PROJECT_DIR=$(find source -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit | xargs -r dirname)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            PROJECT_DIR=$(find source -type f \
+              \( -name build.gradle -o -name build.gradle.kts \) \
+              -print -quit | xargs -r dirname)
+          fi
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: No Gradle project found inside A73.zip"
+            find source -maxdepth 4 -type f
+            exit 1
+          fi
+
+          echo "Project directory: $PROJECT_DIR"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
       - name: Build debug APK
-        run: gradle --no-daemon --stacktrace assembleDebug
+        run: |
+          cd "${{ steps.locate.outputs.project_dir }}"
+          gradle --no-daemon --stacktrace assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: A73-Bootloader-Assistant-debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
