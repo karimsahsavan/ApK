@@ -1,5 +1,5 @@
 
-name: Build A73 Bootloader Assistant
+name: Build Nexa Keyboard
 
 on:
   workflow_dispatch:
@@ -42,14 +42,14 @@ jobs:
         run: |
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract A73 project
+      - name: Extract Nexa Keyboard project
         run: |
-          if [ ! -f A73.zip ]; then
-            echo "ERROR: A73.zip not found!"
+          if [ ! -f NexaKeyboard-v2.zip ]; then
+            echo "ERROR: NexaKeyboard-v2.zip not found!"
             exit 1
           fi
           mkdir -p source
-          unzip -q A73.zip -d source
+          unzip -q NexaKeyboard-v2.zip -d source
 
       - name: Find Gradle project
         id: locate
@@ -65,7 +65,7 @@ jobs:
           fi
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: No Gradle project found inside A73.zip"
+            echo "ERROR: No Gradle project found inside NexaKeyboard-v2.zip"
             find source -maxdepth 4 -type f
             exit 1
           fi
@@ -81,6 +81,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: A73-Bootloader-Assistant-debug
+          name: NexaKeyboard-debug
           path: ${{ steps.locate.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
